@@ -178,10 +178,16 @@ it does not authorize edits or GitHub posting. Skip the checklist only when ther
 For GitHub PR reviews, change the selection prompt to "Select the findings you consider valid and
 want posted as GitHub inline comments." Start each comment with its priority and title in bold
 on the first line, for example `**[P1] Preserve caller cancellation**`, followed by a blank line
-and the finding paragraph from step 4. Show any revised wording before requesting selection.
+and the finding paragraph from step 4. Keep each comment concise; add a minimal code example only
+when prose alone leaves the fix unclear. When the correction replaces only the lines the comment
+anchors to, express it as a GitHub `suggestion` fenced block holding the exact replacement lines,
+so the author can apply it in one click; never put lines outside the anchored range in a
+suggestion. Show any revised wording before requesting selection.
 Selection in response to this posting prompt authorizes only those items; do not ask for the
 same approval again. Unchecked items, silence, and a generic request to
-review the PR do not authorize posting. If no items are selected, post nothing. Skip GitHub posting
+review the PR do not authorize posting. If no items are selected, post nothing. When a GitHub PR
+review ends with no actionable findings, there is no checklist; ask whether to post a comment-only
+review whose body is exactly `LGTM`, and post it only on an explicit yes. Skip GitHub posting
 when there is no GitHub PR or the user requests a local-only review; use the local selection prompt.
 
 After selection for GitHub posting:
@@ -192,7 +198,9 @@ After selection for GitHub posting:
    explain the change and return that item for selection; continue with unaffected selections.
 2. Always use authenticated `gh api` to post GitHub comments; do not use connectors or browser
    automation. Post only the selected comment bodies at their verified diff locations.
-   Use a comment-only review, without approving the PR or requesting changes. If an item cannot
+   Use a comment-only review, without approving the PR or requesting changes. Give the review a
+   top-level body of 1–2 sentences summarizing the key issues; do not restate every finding
+   there, and do not leave it empty. If an item cannot
    be anchored inline, report it as unposted.
 3. Verify the posted comments and return their links, along with any unposted selections and
    reasons. If a request fails or its result is uncertain, inspect existing comments before
