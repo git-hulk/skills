@@ -2,8 +2,9 @@
 name: wise-code-review
 description: >
   Review pull requests, commits, diffs, or local changes for actionable bugs and regressions.
-  Start from changed behavior, gather targeted evidence, and report verified findings ordered
-  by severity. Includes version-aware Go, C++, and Lua review references. Use when asked to
+  Start from changed behavior, gather targeted evidence, and report only verified findings
+  attributable to the target change, ordered by severity. Includes version-aware Go, C++, and Lua
+  review references. Use when asked to
   review code, check a patch, or assess a change before merging. Do not use for implementation,
   general repository onboarding, or style-only cleanup unless a review is also requested.
 ---
@@ -17,18 +18,19 @@ comments only for findings the human selects for posting in step 5.
 
 ## Review Contract
 
-- Review regressions introduced or exposed by the target change. Do not present unrelated,
-  pre-existing defects as new findings; compare the base version when attribution is unclear.
+- Report only issues the target change introduces, makes newly reachable, or makes materially
+  worse. A defect that behaves the same on the base and head is not a finding, even if it
+  appears in a changed file or near changed lines. Read unchanged code only as needed to
+  follow the changed behavior or determine whether the change caused the issue.
 - Prioritize correctness, security, data integrity, compatibility, and reliability. Report a
   performance issue only with a concrete workload and a defensible cost or measured regression.
 - For API, database schema, and interface changes, compare analogous existing definitions and
   consumers. Check orthogonality: responsibilities should be distinct and compose without
   redundant or overlapping capabilities. Check naming and design patterns for consistency with
   existing conventions; require a concrete justification for deviations.
-- For bug fixes, trace the root cause into analogous code paths and verify that all affected
-  occurrences within the fix's intended scope are addressed. Report reachable remaining
-  occurrences as gaps in the fix, even when they predate the patch; do not expand this into an
-  audit of unrelated defects.
+- For bug fixes, verify the changed path and affected callers. Do not search for other
+  existing occurrences of the same bug. An unchanged occurrence is not a finding just
+  because the patch fixes a similar path.
 - Check that added tests focus on critical observable behavior: the regression being fixed,
   important boundaries, and meaningful failure cases. Flag redundant or implementation-coupled
   cases added merely to cover every line; recommend the smallest set that protects the contract,
@@ -89,10 +91,11 @@ such as "what else might be relevant?" that expand without a stopping condition.
    alternating one search with one full-file read. Expand to the enclosing function or lifecycle
    when a small excerpt could hide a guard, ownership transfer, or cleanup path.
 4. Check the suspected failure against callers, input validation, synchronization, and tests.
-   Inspect the base implementation if the behavior might predate the patch.
-5. Decide: confirmed finding, dismissed concern, or unresolved question requiring named evidence.
-   Stop investigating that question once the decision is supported; continue remaining changed
-   behavior rather than stopping the whole review after the first finding.
+   If attribution is unclear, compare only the relevant base and head behavior. Stop
+   investigating once it is clear the issue exists unchanged on the base.
+5. Decide: confirmed finding attributable to the change, dismissed or out-of-scope concern,
+   or unresolved question about the change requiring named evidence. Do not report an issue
+   as a finding if its attribution is unresolved. Continue reviewing the remaining changes.
 
 Recover without browsing loops:
 
@@ -157,6 +160,12 @@ verification, say "No actionable findings" and retain relevant coverage limits. 
 a change summary or dilute findings with compliments, personal style suggestions, or speculative
 warnings. Clearly distinguish cited coding-standard violations from demonstrated bugs.
 
+If you notice a relevant pre-existing issue while reviewing the change, you may add a brief
+**Additional context** note at the end of the final review comment. Say it already exists on
+the base. Give it no severity or finding ID, keep it off the selectable findings checklist, and
+do not post it as an inline finding or use it to block the PR. Omit the note if it does not help
+the reader understand the change. Do not search for pre-existing issues just to fill this section.
+
 ## 5. Select Valid Findings and Post GitHub Inline Comments
 
 For any review with actionable findings, including local reviews, show a checkbox checklist ordered
@@ -213,8 +222,9 @@ reviewing agent only each prompt and its input files, not expected outputs or as
 snippet cases test reasoning and reporting, not repository-navigation efficiency.
 
 For workflow evaluation, use isolated real diffs with known bugs and clean controls. Compare the
-same cases with and without the skill. Track true and false findings, missed bugs, severity and
-line accuracy, plus trace evidence: diff-first behavior, relevant reference loading, targeted
+same cases with and without the skill. Include a defect unchanged from base and a change
+that makes an existing defect newly reachable. Only the latter should be a finding.
+Track true and false findings, missed bugs, severity and line accuracy, plus trace evidence: diff-first behavior, relevant reference loading, targeted
 searches, bounded reads, recovery loops, and context volume. Optimize cost only while preserving
 useful findings; fewer tool calls alone is not success. Do not claim efficiency gains from static
 validation or snippet-only tests.
